@@ -1,0 +1,36 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Node-RED ${{ matrix.node-red }} on Node.js ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { node-red: 3, node: 18 }
+          - { node-red: 4, node: 20 }
+          - { node-red: 4, node: 22 }
+          - { node-red: 5, node: 24 }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - run: npm install --no-audit --no-fund
+      - run: npm install --no-save --no-audit --no-fund node-red@${{ matrix.node-red }}
+      - run: npm test
+      - run: npm pack --dry-run

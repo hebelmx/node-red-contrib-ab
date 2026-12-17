@@ -1,5 +1,7 @@
 node-red-contrib-ab
 =====================
+[![Test](https://github.com/hebelmx/node-red-contrib-ab/actions/workflows/test.yml/badge.svg)](https://github.com/hebelmx/node-red-contrib-ab/actions/workflows/test.yml)
+
 A Node-RED node to read data from Allen-Bradley PLCs, using PCCC over EtherNet/IP.
 
 Install
