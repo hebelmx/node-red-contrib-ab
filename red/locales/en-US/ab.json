@@ -17,9 +17,8 @@
         },
         "endpoint": {
             "label": {
-                "address": "IP Address",
+                "address": "Address",
                 "port": "Port",
-                "rack": "Rack",
                 "slot": "Slot",
                 "cycletime": "Cycle time",
                 "tabs": {
@@ -32,13 +31,18 @@
                     "del": "Remove",
                     "name": "Name",
                     "addr": "Address"
-                }
+                },
+                "routing": "Routing"
             },
             "status": {
                 "online": "online",
                 "badvalues": "failure",
                 "offline": "offline",
                 "unknown": "unknown"
+            },
+            "routing": {
+                "direct": "Direct",
+                "backplane": "Through backplane"
             }
         },
         "label": {
@@ -48,7 +52,9 @@
         "error": {
             "onconnect": "Error connecting to PLC: ",
             "badvalues": "Failure (Bad values)",
-            "missingconfig": "Missing configuration"
+            "missingconfig": "Missing configuration",
+            "timeout": "no answer from the PLC",
+            "invalidaddress": "Variable __name__ ignored: invalid address __addr__"
         }
     }
 }

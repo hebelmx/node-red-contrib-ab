@@ -14,7 +14,7 @@
  limitations under the License.
 -->
 
-<script type="text/x-red" data-template-name="ab endpoint">
+<script type="text/html" data-template-name="ab endpoint">
 	<div class="form-row">
 		<ul style="background: #fff; min-width: 600px; margin-bottom: 20px;" id="node-config-ab-endpoint-tabs"></ul>
 	</div>
@@ -27,10 +27,15 @@
 				<input type="text" id="node-config-input-port" data-i18n="[placeholder]ab.endpoint.label.port" style="width:45px">
 			</div>
 			<div class="form-row">
-				<label for="node-config-input-rack"><i class="fa fa-globe"></i> <span data-i18n="ab.endpoint.label.rack"></span></label>
-				<input class="input-append-left" type="text" id="node-config-input-rack" data-i18n="[placeholder]ab.endpoint.label.rack" style="width: 40%;">
-				<label for="node-config-input-slot" style="margin-left: 10px; width: 35px; "> <span data-i18n="ab.endpoint.label.slot"></span></label>
-				<input type="text" id="node-config-input-slot" data-i18n="[placeholder]ab.endpoint.label.slot" style="width:45px">
+				<label for="node-config-input-routing"><i class="fa fa-random"></i> <span data-i18n="ab.endpoint.label.routing"></span></label>
+				<select id="node-config-input-routing" style="width: 40%;">
+					<option value="direct" data-i18n="ab.endpoint.routing.direct"></option>
+					<option value="backplane" data-i18n="ab.endpoint.routing.backplane"></option>
+				</select>
+				<span id="node-config-ab-endpoint-slot">
+					<label for="node-config-input-slot" style="margin-left: 10px; width: 35px; "> <span data-i18n="ab.endpoint.label.slot"></span></label>
+					<input type="text" id="node-config-input-slot" data-i18n="[placeholder]ab.endpoint.label.slot" style="width:45px">
+				</span>
 			</div>
 			<div class="form-row">
 				<label for="node-config-input-cycletime"><i class="fa fa-tag"></i> <span data-i18n="ab.endpoint.label.cycletime"></span></label>
@@ -58,8 +63,10 @@
 	</div>
 </script>
 
-<script type="text/x-red" data-help-name="ab endpoint">
-	<p>Represents a PLC connection</p>
+<script type="text/html" data-help-name="ab endpoint">
+	<p>Represents a connection to an Allen-Bradley PLC, using PCCC over EtherNet/IP.</p>
+	<p>Use <b>Direct</b> routing for SLC 5/05 and MicroLogix. Use <b>Through backplane</b>, with the slot of the CPU, for ControlLogix and some CompactLogix.</p>
+	<p>Addresses look like <code>N7:0</code>, <code>B3:0/1</code>, <code>F8:0,10</code> (10 values) or <code>T4:0.ACC</code>. In CompactLogix and ControlLogix, tags must first be mapped to a file number with <i>Map PLC5/SLC Messages</i> in Studio 5000.</p>
 </script>
 
 <script type="text/javascript">
@@ -68,19 +75,18 @@
 		defaults: {
 			address: {
 				value: "",
-				validate: RED.validators.regex(/^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/)
+				validate: function(v) { return /^\S+$/.test(v || ""); }
 			},
 			port: {
-				value: "102",
+				value: "44818",
 				validate: RED.validators.number()
 			},
-			rack: {
-				value: "0",
-				validate: RED.validators.number()
+			routing: {
+				value: "direct"
 			},
 			slot: {
-				value: "2",
-				validate: RED.validators.number()
+				value: "0",
+				validate: function(v) { return this.routing !== "backplane" || /^([01]?\d|2[0-5])$/.test(v); }
 			},
 			cycletime: {
 				value: 500
@@ -96,13 +102,18 @@
 			}
 		},
 		label: function() {
-			return this.name || this.address + ":" + this.port + ":" + this.rack + ":" + this.slot;
+			return this.name || this.address + ":" + this.port + (this.routing === "backplane" ? ":" + this.slot : "");
 		},
 		oneditprepare: function() {
 			var self = this;
 			var labelName = this._("ab.endpoint.label.variables.name");
 			var labelAddr = this._("ab.endpoint.label.variables.addr");
 			var labelDel = this._("ab.endpoint.label.variables.del");
+
+			// Flows saved before 0.2.0 have no routing
+			$("#node-config-input-routing").val(self.routing || "direct").on("change", function() {
+				$("#node-config-ab-endpoint-slot").toggle($(this).val() === "backplane");
+			}).trigger("change");
 
 			// Prepare tabs
 			var tabs = RED.tabs.create({
@@ -194,8 +205,6 @@
 			  	generateVariable(self.vartable[i]);
 			  }
 		  }
-
-			console.log('ab:oneditprepare', self);
 		},
 		oneditsave: function() {
 			var node = this;
@@ -211,32 +220,14 @@
 				node.vartable.push(v);
 			});
 			$('#node-config-input-vartable').val(JSON.stringify(node.vartable));
-
-			console.log('ab:oneditsave', node);
-		}/*,
-		oneditresize: function(size) {
-			var rows = $("#ab-endpoint-tab-variables>div:not(.form-row node-input-variables-container-row)");
-			var height = size.height;
-			for (var i = 0; i < rows.size(); i++) {
-				height -= $(rows[i]).outerHeight(true);
-			}
-			var editorRow = $("#ab-endpoint-tab-variables>div.form-row node-input-variables-container-row");
-			height -= (parseInt(editorRow.css("marginTop")) + parseInt(editorRow.css("marginBottom")));
-			$("#node-config-input-variables-container-div").css("height", height + "px");
-
-			var rules = $("#node-config-input-variables-container").children();
-			var newWidth = $("#node-config-input-variables-container").width();
-			rules.each(function(i) {
-				$(this).find('.node-config-input-variable-name').typedInput("width", newWidth - 180);
-			});
-		}*/
+		}
 	});
 	//# sourceURL=abEndpointScript.js
 </script>
 
 <!-- ######################################################################################## -->
 
-<script type="text/x-red" data-template-name="ab in">
+<script type="text/html" data-template-name="ab in">
 	<div class="form-row">
 		<label for="node-input-endpoint"><i class="fa fa-bolt"></i> <span data-i18n="ab.in.label.endpoint"></span></label>
 		<input type="text" id="node-input-endpoint" data-i18n="[placeholder]ab.in.label.endpoint">
@@ -264,10 +255,11 @@
 	</div>
 </script>
 
-<script type="text/x-red" data-help-name="ab in">
-	<p>Reads data from a ab PLC</p>
+<script type="text/html" data-help-name="ab in">
+	<p>Reads data from an Allen-Bradley PLC</p>
 	<p>It's possible to read a single variable, or all configured variables at once. If <i>diff</i> mode is enabled, a message will be sent only when the variable changes (or at least one changes in the &apos;all variables&apos; mode)</p>
 	<p>The status of the node indicates the PLC connection status and the last read value, if available</p>
+	<p>When the connection fails or values cannot be read, the node reports one error, which can be handled with a Catch node.</p>
 </script>
 
 <script type="text/javascript">
