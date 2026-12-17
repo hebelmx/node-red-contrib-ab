@@ -1,6 +1,6 @@
 {
   "name": "node-red-contrib-ab",
-  "version": "0.2.0",
+  "version": "0.2.0-beta.1",
   "description": "A Node-RED node to read Allen-Bradley PLCs (SLC 500, MicroLogix, CompactLogix, ControlLogix)",
   "keywords": [
     "node-red",
